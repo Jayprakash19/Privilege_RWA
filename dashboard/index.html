@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrivilegeRWA Dashboard</title>
+    <!-- Libraries are bundled in dashboard/vendor so the demo works offline -->
+    <script src="vendor/cytoscape.min.js"></script>
+    <script src="vendor/layout-base.js"></script>
+    <script src="vendor/cose-base.js"></script>
+    <script src="vendor/cytoscape-cose-bilkent.js"></script>
+    <script src="vendor/lucide.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #111827;
+            --bg-card: #1f2937;
+            --bg-hover: #374151;
+            --border-color: #374151;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --accent-cyan: #06b6d4;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Top Navbar */
+        header {
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.85rem 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .brand-badge {
+            background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+            color: white;
+            font-weight: 800;
+            font-size: 1rem;
+            padding: 0.4rem 0.75rem;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .brand-title h1 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .brand-title p {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .status-pill {
+            background-color: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.3rem 0.75rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            background-color: var(--accent-green);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .btn {
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 0.45rem 1rem;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--bg-hover);
+        }
+
+        /* Metric Grid */
+        .metrics-bar {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1rem;
+            padding: 1.25rem 1.75rem 0.5rem 1.75rem;
+        }
+
+        .metric-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .metric-card.cyan::before { background-color: var(--accent-cyan); }
+        .metric-card.green::before { background-color: var(--accent-green); }
+        .metric-card.amber::before { background-color: var(--accent-amber); }
+        .metric-card.red::before { background-color: var(--accent-red); }
+        .metric-card.blue::before { background-color: var(--accent-blue); }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.35rem;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: baseline;
+            gap: 0.4rem;
+        }
+
+        .metric-sub {
+            font-size: 0.72rem;
+            color: var(--accent-green);
+            margin-top: 0.25rem;
+        }
+
+        /* Navigation Tabs */
+        .tabs-nav {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.75rem 1.75rem;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-primary);
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background-color: var(--bg-secondary);
+        }
+
+        .tab-btn.active {
+            color: var(--accent-cyan);
+            background-color: rgba(6, 182, 212, 0.1);
+        }
+
+        /* Main Workspace */
+        main {
+            flex: 1;
+            padding: 1.25rem 1.75rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tab-content {
+            display: none;
+            flex: 1;
+        }
+
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Graph Explorer Tab */
+        .graph-workspace {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 1rem;
+            height: 600px;
+        }
+
+        .graph-canvas-container {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #cy {
+            width: 100%;
+            height: 100%;
+        }
+
+        .graph-controls {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 10;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .sidebar-panel {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+        }
+
+        .sidebar-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.6rem;
+            font-size: 0.78rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        /* Tables & Cards */
+        .data-table-container {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        th {
+            background-color: rgba(31, 41, 55, 0.7);
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 0.85rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tr:hover td {
+            background-color: var(--bg-card);
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.2rem 0.55rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .badge-critical { background-color: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid #ef4444; }
+        .badge-high { background-color: rgba(245, 158, 11, 0.2); color: #f59e0b; border: 1px solid #f59e0b; }
+        .badge-pass { background-color: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; }
+
+        /* Path Sequence Cards */
+        .paths-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .path-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.25rem;
+        }
+
+        .path-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .path-hops {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 0.75rem 0;
+            flex-wrap: wrap;
+        }
+
+        .hop-node {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 0.45rem 0.85rem;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.82rem;
+        }
+
+        .hop-arrow {
+            color: var(--accent-cyan);
+            font-weight: 700;
+        }
+
+        /* Terminal Simulator */
+        .terminal-box {
+            background-color: #030712;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.25rem;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            color: #d1d5db;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .term-pass { color: #10b981; font-weight: bold; }
+        .term-cyan { color: #06b6d4; }
+        .term-yellow { color: #f59e0b; }
+        .suite-bar { display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; padding:0.75rem 1.5rem; border-bottom:1px solid #374151; }
+        .suite-bar select { background:var(--bg-card); color:#f3f4f6; border:1px solid #4b5563; border-radius:6px; padding:0.4rem 0.6rem; font-size:0.9rem; min-width:320px; }
+        .suite-meta { font-size:0.8rem; color:var(--text-secondary); }
+        .badge-muted { background-color: rgba(156,163,175,0.15); color:#9ca3af; border:1px solid #6b7280; }
+        .step-list { margin:0.5rem 0 0.25rem 1.1rem; font-size:0.82rem; color:#d1d5db; }
+        .step-list li { margin-bottom:0.25rem; }
+        .fix { font-size:0.82rem; margin-top:0.4rem; color:#a7f3d0; }
+        .btn-small { padding:0.25rem 0.6rem; font-size:0.75rem; }
+        .path-card.active { outline:2px solid var(--accent-amber); }
+        .empty { color:var(--text-secondary); font-size:0.9rem; padding:1rem; }
+        h3.section { font-size:0.95rem; margin:1rem 0 0.5rem; color:#e5e7eb; }
+        .cex { font-family:monospace; font-size:0.78rem; color:#fca5a5; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand-container">
+            <div class="brand-badge">PRW</div>
+            <div class="brand-title">
+                <h1>PrivilegeRWA <span style="font-size: 0.75rem; color: var(--accent-cyan); font-weight: 600;">v1.2</span></h1>
+                <p>Authorization graph analysis and exploit verification for ERC-3643 RWA tokens</p>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="status-pill"><span class="status-dot"></span><span id="mode-pill">Loading saved results...</span></div>
+            <button class="btn btn-outline" onclick="exportReport()" title="Download a Markdown security report for the selected suite">
+                <i data-lucide="download"></i> Download report (this suite)
+            </button>
+        </div>
+    </header>
+
+    <!-- Headline numbers: all read from data/final_evaluation.json -->
+    <section class="metrics-bar">
+        <div class="metric-card green"><div class="metric-label">Role-permission recovery</div><div class="metric-value" id="m-recovery">-</div><div class="metric-sub" id="s-recovery">target &ge; 85%</div></div>
+        <div class="metric-card cyan"><div class="metric-label">False positives on safe controls</div><div class="metric-value" id="m-fpr">-</div><div class="metric-sub" id="s-fpr">target &le; 15%</div></div>
+        <div class="metric-card red"><div class="metric-label">Seeded bugs detected</div><div class="metric-value" id="m-detection">-</div><div class="metric-sub" id="s-detection">target &ge; 75%</div></div>
+        <div class="metric-card amber"><div class="metric-label">Detections with generated exploit test</div><div class="metric-value" id="m-evidence">-</div><div class="metric-sub" id="s-evidence">target &ge; 70%</div></div>
+        <div class="metric-card blue"><div class="metric-label">Halmos checks as expected</div><div class="metric-value" id="m-halmos">-</div><div class="metric-sub" id="s-halmos">one property per bug class</div></div>
+    </section>
+
+    <!-- Step 1 of the demo: choose a contract suite -->
+    <section class="suite-bar">
+        <label for="suite-select"><strong>Contract suite:</strong></label>
+        <select id="suite-select" onchange="loadSuite(this.value)"></select>
+        <span class="suite-meta" id="suite-meta"></span>
+    </section>
+
+    <nav class="tabs-nav">
+        <button class="tab-btn active" data-tab="graph" onclick="switchTab('graph')"><i data-lucide="network"></i> Authorization graph</button>
+        <button class="tab-btn" data-tab="paths" onclick="switchTab('paths')"><i data-lucide="git-branch"></i> Flagged control paths</button>
+        <button class="tab-btn" data-tab="findings" onclick="switchTab('findings')"><i data-lucide="shield-alert"></i> Policy violations</button>
+        <button class="tab-btn" data-tab="evidence" onclick="switchTab('evidence')"><i data-lucide="check-circle-2"></i> Exploit evidence</button>
+        <button class="tab-btn" data-tab="benchmarks" onclick="switchTab('benchmarks')"><i data-lucide="bar-chart-3"></i> Evaluation</button>
+    </nav>
+
+    <main>
+        <section id="tab-graph" class="tab-content active">
+            <div class="graph-workspace">
+                <div class="graph-canvas-container">
+                    <div class="graph-controls">
+                        <button class="btn btn-outline btn-small" onclick="cy && cy.fit()">Fit</button>
+                        <button class="btn btn-outline btn-small" onclick="clearHighlight()">Clear highlight</button>
+                        <label style="font-size:0.75rem;color:var(--text-secondary);"><input type="checkbox" id="show-all" onchange="renderGraph()"> all state-changing functions</label>
+                        <label style="font-size:0.75rem;color:var(--text-secondary);"><input type="checkbox" id="show-aux" onchange="renderGraph()"> test, legacy and library contracts</label>
+                    </div>
+                    <div id="cy"></div>
+                </div>
+                <div class="sidebar-panel">
+                    <div class="sidebar-title"><span>Inspector</span><i data-lucide="info"></i></div>
+                    <div id="node-info"><p style="color: var(--text-secondary); font-size: 0.85rem;">Click a node to see who can call it. Use "Show on graph" on a flagged path to trace it here.</p></div>
+                    <div class="sidebar-title" style="margin-top: 1rem;"><span>Legend</span></div>
+                    <div class="legend-grid">
+                        <div class="legend-item"><div class="legend-color" style="background-color: #ef4444;"></div> Roles</div>
+                        <div class="legend-item"><div class="legend-color" style="background-color: #3b82f6;"></div> Contracts</div>
+                        <div class="legend-item"><div class="legend-color" style="background-color: #10b981;"></div> Functions</div>
+                        <div class="legend-item"><div class="legend-color" style="background-color: #f97316;"></div> Flagged function</div>
+                    </div>
+                    <p style="font-size:0.75rem;color:var(--text-secondary);margin-top:0.75rem;">Default view: roles, policy-targeted and flagged functions. Red edges: a public caller can reach a function the policy reserves for a role.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-paths" class="tab-content"><div class="paths-list" id="paths-container"></div></section>
+
+        <section id="tab-findings" class="tab-content">
+            <div class="data-table-container">
+                <table>
+                    <thead><tr><th>Function</th><th>Problem</th><th>Severity</th><th>Can call now</th><th>Should call</th><th>Recommended fix</th><th>Exploit test</th><th></th></tr></thead>
+                    <tbody id="findings-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="tab-evidence" class="tab-content">
+            <h3 class="section">Foundry tests generated from this suite's detections</h3>
+            <div class="data-table-container">
+                <table>
+                    <thead><tr><th>Function</th><th>Attack template</th><th>Made from</th><th>Attack on this contract</th><th>Blocked by reference</th><th>Result</th></tr></thead>
+                    <tbody id="tests-body"></tbody>
+                </table>
+            </div>
+            <h3 class="section">Halmos bounded symbolic checks for this suite</h3>
+            <div id="halmos-box" class="terminal-box"></div>
+        </section>
+
+        <section id="tab-benchmarks" class="tab-content">
+            <h3 class="section">Clearance criteria</h3>
+            <div class="data-table-container"><table><thead><tr><th>Criterion</th><th>Result</th><th>Status</th></tr></thead><tbody id="criteria-body"></tbody></table></div>
+            <h3 class="section">Baselines (same benchmark, same scorer)</h3>
+            <div class="data-table-container"><table><thead><tr><th>Method</th><th>Detection</th><th>False positives on controls</th><th>Executable evidence</th></tr></thead><tbody id="benchmark-rows"></tbody></table></div>
+            <h3 class="section">Per-variant results</h3>
+            <div class="data-table-container"><table><thead><tr><th>Variant</th><th>Split</th><th>Reasoner</th><th>Path detector</th><th>Generated test confirms it</th><th>Reachable (reference test)</th></tr></thead><tbody id="variants-body"></tbody></table></div>
+        </section>
+    </main>
+
+    <script>
+        lucide.createIcons();
+        let cy = null;
+        let suite = null;
+        let policyFns = new Set();
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const sevBadge = s => `<span class="badge ${s === 'CRITICAL' ? 'badge-critical' : (s === 'HIGH' ? 'badge-high' : 'badge-muted')}">${esc(s)}</span>`;
+        const evBadge = e => e === 'confirmed' ? '<span class="badge badge-pass">confirmed</span>'
+                          : e === 'not_confirmed' ? '<span class="badge badge-critical">not confirmed</span>'
+                          : '<span class="badge badge-muted">no test</span>';
+
+        function switchTab(name) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'tab-' + name));
+            if (name === 'graph' && cy) setTimeout(() => { cy.resize(); }, 100);
+        }
+
+        async function init() {
+            const summary = await (await fetch('/api/summary')).json();
+            renderSummary(summary);
+            const s = await (await fetch('/api/suites')).json();
+            policyFns = new Set(s.policy_functions || []);
+            const sel = document.getElementById('suite-select');
+            const groups = {};
+            s.suites.forEach(x => {
+                if (!groups[x.kind]) { groups[x.kind] = document.createElement('optgroup'); groups[x.kind].label = x.kind; sel.appendChild(groups[x.kind]); }
+                const o = document.createElement('option'); o.value = x.id; o.textContent = `${x.id}: ${x.name}`; groups[x.kind].appendChild(o);
+            });
+            const wanted = new URLSearchParams(location.search).get('suite');
+            if (wanted) sel.value = wanted;
+            loadSuite(sel.value);
+        }
+
+        function renderSummary(d) {
+            const m = d.metrics || {};
+            const set = (id, obj, cmp) => {
+                document.getElementById('m-' + id).innerHTML = `${esc(obj.value)} <span style="font-size:0.8rem;">${esc(obj.count)}</span>`;
+                document.getElementById('s-' + id).textContent = `${obj.passed ? 'Target met' : 'Target missed'} (${cmp})`;
+            };
+            set('recovery', m.recovery, '≥ 85%'); set('fpr', m.fpr, '≤ 15%'); set('detection', m.detection, '≥ 75%'); set('evidence', m.evidence, '≥ 70%');
+            if (m.halmos) {
+                document.getElementById('m-halmos').textContent = `${m.halmos.as_expected}/${m.halmos.checks}`;
+                document.getElementById('s-halmos').textContent = `${m.halmos.counterexamples_on_variants} counterexamples on variants, reference holds ${m.halmos.reference_properties_hold}`;
+            } else { document.getElementById('m-halmos').textContent = 'not run'; }
+            document.getElementById('mode-pill').textContent = `Reasoner: ${m.reasoner_mode || 'unknown'}`;
+            document.getElementById('criteria-body').innerHTML = (d.criteria || []).map(c =>
+                `<tr><td>${esc(c.criterion)}</td><td>${esc(c.value)}</td><td>${c.passed ? '<span class="badge badge-pass">PASS</span>' : '<span class="badge badge-critical">FAIL</span>'}</td></tr>`).join('');
+            document.getElementById('benchmark-rows').innerHTML = (d.baselines || []).map(b =>
+                `<tr><td>${esc(b['Method'])}</td><td>${esc(b['Detection Rate'])}</td><td>${esc(b['False Positive Rate'])}</td><td>${esc(b['Executable Proof Reachability'])}</td></tr>`).join('');
+            const yn = v => v ? '<span class="badge badge-pass">yes</span>' : '<span class="badge badge-muted">no</span>';
+            document.getElementById('variants-body').innerHTML = (d.variants || []).map(v =>
+                `<tr><td><a href="#" onclick="pickSuite('${esc(v.variant_id)}');return false;">${esc(v.variant_id)} ${esc(v.name)}</a></td><td>${esc(v.split)}</td><td>${yn(v.reasoner)}</td><td>${yn(v.path_detector)}</td><td>${yn(v.generated_evidence)}</td><td>${yn(v.reachable_proof)}</td></tr>`).join('');
+        }
+
+        function pickSuite(id) { document.getElementById('suite-select').value = id; loadSuite(id); switchTab('paths'); }
+
+        async function loadSuite(id) {
+            suite = await (await fetch('/api/suite/' + encodeURIComponent(id))).json();
+            const g = suite.graph || {};
+            document.getElementById('suite-meta').textContent =
+                `${suite.kind} · ${(g.nodes || []).length} nodes, ${(g.edges || []).length} edges · ${suite.findings.length} findings · ${suite.paths.length} paths · source: ${suite.source}`;
+            renderGraph(); renderPaths(); renderFindings(); renderEvidence();
+        }
+
+        function flaggedLabels() {
+            const s = new Set();
+            suite.findings.forEach(f => s.add(`${f.contract}.${f.function_name}`));
+            suite.paths.forEach(p => p.steps.forEach(st => s.add(`${st.target_contract}.${st.function_name}`)));
+            return s;
+        }
+
+        function renderGraph() {
+            const g = suite.graph || {nodes: [], edges: []};
+            const showAll = document.getElementById('show-all').checked;
+            const showAux = document.getElementById('show-aux').checked;
+            const flagged = flaggedLabels();
+            const fileOf = {};
+            g.nodes.forEach(n => { if (n.type === 'CONTRACT') fileOf[n.label] = (n.properties || {}).file || ''; });
+            const aux = c => /(_testContracts|\/test\/|legacy|node_modules)/i.test(fileOf[c] || '');
+            const keep = new Set();
+            const nodes = [];
+            g.nodes.forEach(n => {
+                if (n.type !== 'FUNCTION') return;
+                const fn = (n.label || '').split('.').pop();
+                const p = n.properties || {};
+                const show = flagged.has(n.label) || ((showAux || !aux(n.contract)) && (policyFns.has(fn) || (showAll && p.mutability === 'state-modifying')));
+                if (show) { keep.add(n.id); nodes.push(n); }
+            });
+            const contracts = new Set(nodes.map(n => n.contract));
+            g.nodes.forEach(n => {
+                if (n.type === 'ROLE' || (n.type === 'CONTRACT' && contracts.has(n.label))) { keep.add(n.id); nodes.push(n); }
+            });
+            const elements = nodes.map(n => ({ data: {
+                id: n.id, label: n.label, type: n.type, contract: n.contract || '',
+                props: n.properties || {},
+                color: n.type === 'ROLE' ? '#ef4444' : n.type === 'CONTRACT' ? '#3b82f6' : (flagged.has(n.label) ? '#f97316' : '#10b981') }}));
+            g.edges.forEach((e, i) => {
+                if (!keep.has(e.source) || !keep.has(e.target) || e.type === 'WRITES_STATE') return;
+                const tgt = g.nodes.find(n => n.id === e.target);
+                const bad = e.source === 'ROLE:Public' && tgt && policyFns.has((tgt.label || '').split('.').pop());
+                elements.push({ data: { id: 'e' + i, source: e.source, target: e.target, type: e.type, bad: bad ? 1 : 0 } });
+            });
+            if (cy) cy.destroy();
+            cy = cytoscape({
+                container: document.getElementById('cy'), elements,
+                style: [
+                    { selector: 'node', style: { 'background-color': 'data(color)', 'label': 'data(label)', 'color': '#f3f4f6', 'font-size': '9px', 'text-valign': 'bottom', 'text-margin-y': '3px', 'width': 18, 'height': 18 } },
+                    { selector: 'node[type="ROLE"]', style: { 'shape': 'diamond', 'width': 30, 'height': 30, 'font-size': '12px', 'font-weight': 'bold' } },
+                    { selector: 'node[type="CONTRACT"]', style: { 'shape': 'round-rectangle', 'width': 26, 'height': 18 } },
+                    { selector: 'edge', style: { 'width': 1, 'line-color': '#4b5563', 'target-arrow-color': '#4b5563', 'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'arrow-scale': 0.7, 'opacity': 0.7 } },
+                    { selector: 'edge[type="CALLS"]', style: { 'line-style': 'dashed' } },
+                    { selector: 'edge[bad = 1]', style: { 'line-color': '#ef4444', 'target-arrow-color': '#ef4444', 'width': 2, 'opacity': 1 } },
+                    { selector: '.faded', style: { 'opacity': 0.1 } },
+                    { selector: '.hl', style: { 'border-width': 3, 'border-color': '#fbbf24', 'opacity': 1, 'font-size': '12px', 'z-index': 10 } },
+                    { selector: 'edge.hl', style: { 'line-color': '#fbbf24', 'target-arrow-color': '#fbbf24', 'width': 3, 'opacity': 1 } },
+                ],
+                layout: { name: 'cose-bilkent', animate: false, nodeRepulsion: 7000, idealEdgeLength: 70 }
+            });
+            cy.on('tap', 'node', evt => inspect(evt.target.data()));
+            cy.fit(undefined, 30);
+            document.getElementById('node-info').innerHTML = '<p style="color: var(--text-secondary); font-size: 0.85rem;">Click a node to see who can call it. Use "Show on graph" on a flagged path to trace it here.</p>';
+        }
+
+        function inspect(d) {
+            let html = `<div style="background-color: var(--bg-card); padding: 0.85rem; border-radius: 6px; font-size: 0.82rem;">
+                <div><strong>${esc(d.label)}</strong> <span class="badge badge-muted">${esc(d.type)}</span></div>`;
+            if (d.type === 'FUNCTION') {
+                const callers = cy.edges(`[target = "${d.id}"][type = "CAN_CALL"]`).map(e => e.source().data('label'));
+                const p = d.props || {};
+                html += `<div style="margin-top:0.4rem;"><strong>Who can call:</strong> ${esc(callers.join(', ') || 'none found')}</div>
+                         <div><strong>Modifiers:</strong> ${esc((p.modifiers || []).join(', ') || 'none')}</div>
+                         <div><strong>Signature:</strong> <code>${esc(p.canonical_signature || '')}</code></div>`;
+                suite.findings.filter(f => `${f.contract}.${f.function_name}` === d.label).forEach(f =>
+                    html += `<div style="margin-top:0.5rem;">${sevBadge(f.severity)} ${esc(f.description)}<div class="fix">Fix: ${esc(f.remediation)}</div></div>`);
+            }
+            document.getElementById('node-info').innerHTML = html + '</div>';
+        }
+
+        function nodeByLabel(label) { return cy ? cy.nodes().filter(n => n.data('label') === label) : null; }
+
+        function clearHighlight() { if (cy) cy.elements().removeClass('faded hl'); document.querySelectorAll('.path-card').forEach(c => c.classList.remove('active')); }
+
+        // Step 3 of the demo: investigate a flagged path on the graph.
+        function showPath(idx) {
+            const p = suite.paths[idx];
+            switchTab('graph');
+            setTimeout(() => {
+                clearHighlight();
+                let sel = cy.collection();
+                const roleNodes = new Set(['ROLE:' + p.source_role]);
+                p.steps.forEach(st => roleNodes.add('ROLE:' + st.caller_role));
+                roleNodes.forEach(r => sel = sel.union(cy.getElementById(r)));
+                p.steps.forEach(st => {
+                    const fn = nodeByLabel(`${st.target_contract}.${st.function_name}`);
+                    if (fn) { sel = sel.union(fn); sel = sel.union(fn.incomers('edge').filter(e => roleNodes.has(e.source().id()))); }
+                });
+                cy.elements().addClass('faded'); sel.removeClass('faded').addClass('hl');
+                if (sel.nonempty()) cy.fit(sel, 80);
+                const fnNode = nodeByLabel(`${p.target_contract}.${p.target_function}`);
+                if (fnNode && fnNode.nonempty()) inspect(fnNode.data());
+            }, 150);
+        }
+
+        function showFunction(label) {
+            switchTab('graph');
+            setTimeout(() => {
+                clearHighlight();
+                const n = nodeByLabel(label);
+                if (!n || n.empty()) return;
+                const sel = n.union(n.incomers());
+                cy.elements().addClass('faded'); sel.removeClass('faded').addClass('hl');
+                cy.fit(sel, 80); inspect(n.data());
+            }, 150);
+        }
+
+        function renderPaths() {
+            const box = document.getElementById('paths-container');
+            if (!suite.paths.length) { box.innerHTML = '<div class="empty">No unauthorized control path was found in this suite.</div>'; return; }
+            box.innerHTML = suite.paths.map((p, i) => `
+                <div class="path-card" id="pc-${i}">
+                    <div class="path-header">
+                        <div><strong>${esc(p.path_id)}: ${esc(p.target_contract)}.${esc(p.target_function)}</strong> ${sevBadge(p.severity)} ${evBadge(p.evidence)}</div>
+                        <div><span style="font-size:0.8rem;color:var(--accent-cyan);">${p.path_length} step(s)</span>
+                            <button class="btn btn-outline btn-small" onclick="showPath(${i})">Show on graph</button></div>
+                    </div>
+                    <div class="path-hops">
+                        <div class="hop-node" style="color:#ef4444;">${esc(p.source_role)}</div>
+                        ${p.steps.map(st => `<div class="hop-arrow">&rarr;</div><div class="hop-node">${esc(st.target_contract)}.${esc(st.function_name)}<br><span style="font-size:0.7rem;color:var(--text-secondary);">as ${esc(st.caller_role)} · ${esc(st.transition_type)}</span></div>`).join('')}
+                    </div>
+                    <ol class="step-list">${p.steps.map(st => `<li>${esc(st.description)}</li>`).join('')}</ol>
+                    <div class="fix"><strong>Fix:</strong> ${esc(p.remediation)}</div>
+                </div>`).join('');
+        }
+
+        function renderFindings() {
+            const body = document.getElementById('findings-body');
+            if (!suite.findings.length) { body.innerHTML = '<tr><td colspan="8" class="empty">No policy violation was found in this suite.</td></tr>'; return; }
+            body.innerHTML = suite.findings.map(f => `<tr>
+                <td><code>${esc(f.contract)}.${esc(f.function_name)}</code></td>
+                <td style="font-size:0.8rem;"><strong>${esc(f.discrepancy_type)}</strong><br>${esc(f.description)}<br><span style="color:var(--text-secondary);">${esc(f.rule_violated)}</span></td>
+                <td>${sevBadge(f.severity)}</td>
+                <td>${esc((f.actual_roles || []).join(', '))}</td>
+                <td>${esc((f.expected_roles || []).join(', ') || '(see policy)')}</td>
+                <td class="fix" style="max-width:260px;">${esc(f.remediation)}</td>
+                <td>${evBadge(f.evidence)}</td>
+                <td><button class="btn btn-outline btn-small" onclick="showFunction('${esc(f.contract)}.${esc(f.function_name)}')">Graph</button></td></tr>`).join('');
+        }
+
+        function renderEvidence() {
+            const body = document.getElementById('tests-body');
+            const yn = v => v ? '<span class="badge badge-pass">yes</span>' : '<span class="badge badge-muted">no</span>';
+            body.innerHTML = suite.tests.length ? suite.tests.map(t => `<tr>
+                <td><code>${esc(t.contract)}.${esc(t.function)}</code></td><td>${esc(t.template)}</td>
+                <td style="font-size:0.75rem;">${esc((t.sources || []).join('; '))}</td>
+                <td>${t.status === 'unsupported' ? '-' : yn(t.variant_passed)}</td><td>${t.status === 'unsupported' ? '-' : yn(t.clean_blocked)}</td>
+                <td>${t.status === 'unsupported' ? `<span class="badge badge-muted">no template</span> ${esc(t.reason || '')}` : evBadge(t.status)}<br><span style="font-size:0.7rem;color:var(--text-secondary);">${esc(Object.values(t.tests || {}).join(', '))}</span></td></tr>`).join('')
+                : `<tr><td colspan="6" class="empty">${suite.kind === 'seeded variant' ? 'Nothing was detected here, so no test was generated.' : 'Exploit tests are generated for the benchmark variants only.'}</td></tr>`;
+            const hb = document.getElementById('halmos-box');
+            hb.innerHTML = suite.halmos.length ? suite.halmos.map(c => `<div><span class="${c.result === 'PASS' ? 'term-pass' : 'term-yellow'}">[${esc(c.result)}]</span> ${esc(c.check)} <span style="color:var(--text-secondary);">(expected ${esc(c.expected)}, ${c.as_expected ? 'as expected' : 'NOT as expected'})</span>
+                ${c.counterexample && c.counterexample.length ? `<div class="cex">counterexample: ${esc(c.counterexample.join(', '))}</div>` : ''}</div>`).join('')
+                : '<div style="color:var(--text-secondary);">No Halmos check targets this suite. Checks exist for V1_4, V2_1, V3_2 and the reference suite.</div>';
+        }
+
+        // Step 4 of the demo: download the report for the selected suite.
+        function exportReport() {
+            const id = document.getElementById('suite-select').value || 'all';
+            window.location.href = '/api/report?suite=' + encodeURIComponent(id);
+        }
+
+        window.onload = () => init().catch(err => { console.error(err); document.getElementById('mode-pill').textContent = 'Could not load results: ' + err; });
+    </script>
+</body>
+</html>
