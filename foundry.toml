@@ -1,0 +1,16 @@
+[profile.default]
+src = "benchmarks/seeded_variants"
+test = "test"
+out = "out"
+libs = ["benchmarks/erc3643-base/node_modules"]
+solc_version = "0.8.17"
+remappings = [
+    "@openzeppelin/=benchmarks/erc3643-base/node_modules/@openzeppelin/",
+    "@onchain-id/=benchmarks/erc3643-base/node_modules/@onchain-id/",
+    "@erc3643org/erc-3643/=benchmarks/erc3643-base/"
+]
+optimizer = true
+optimizer_runs = 200
+# Keep `new C()` as real contract creation in tests; Halmos 0.3.3 cannot run the
+# deployCode cheatcode that dynamic test linking puts in its place.
+dynamic_test_linking = false

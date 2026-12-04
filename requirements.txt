@@ -1,0 +1,5 @@
+# Versions used for the 2026-11-28 re-run (Python 3.13).
+slither-analyzer==0.11.6
+crytic-compile==0.4.2
+networkx>=3.2
+pydantic>=2.6
